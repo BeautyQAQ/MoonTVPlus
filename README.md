@@ -88,11 +88,11 @@
 | 语言      | TypeScript 4                                                 |
 | 播放器    | [ArtPlayer](https://github.com/zhw2590582/ArtPlayer) · [HLS.js](https://github.com/video-dev/hls.js/) |
 | 代码质量  | ESLint · Prettier · Jest                                     |
-| 部署      | Docker · Vercel · Netlify · Cloudflare Workers · EdgeOne Pages |
+| 部署      | Windows · Docker · Vercel · Netlify · Cloudflare Workers · EdgeOne Pages |
 
 ## 部署
 
-本项目**支持 Docker、Vercel、Netlify、Cloudflare Workers 和 EdgeOne Pages 平台** 部署。
+本项目支持 Windows 便携运行，也支持在 Docker、Vercel、Netlify、Cloudflare Workers 和 EdgeOne Pages 上部署。
 
 [![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https://github.com/mtvpls/MoonTVPlus)
 
@@ -107,6 +107,12 @@
 [![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/mtvpls/MoonTVPlus)
 
 
+
+### Windows 便携版（x64）
+
+在 fork 的 **Actions → Build Windows portable ZIP** 中打开成功的构建，从 **Artifacts** 下载 `MoonTVPlus-<版本>-win-x64.zip`。完整解压到可写目录后，双击 `MoonTVPlus.exe`。程序会在本机启动服务并打开默认浏览器，无需安装 Docker、Node.js 或数据库。
+
+首次登录的账号和密码会显示在启动窗口，并保存在 `data/settings.json`。SQLite 数据库和下载目录也在 `data` 下。关闭启动窗口会停止服务。升级时关闭程序，再将原来的 `data` 目录移入新解压的目录。首次使用需在管理后台添加自己的播放源。
 
 ### Cloudflare Workers 部署（通过 GitHub Actions）
 

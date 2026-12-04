@@ -1,5 +1,6 @@
 // Next.js 自定义服务器 + Socket.IO
 const { createServer } = require('http');
+const { writeFileSync } = require('fs');
 const { createRequire } = require('module');
 const { parse } = require('url');
 const next = require('next');
@@ -44,6 +45,8 @@ ensureSQLiteReady();
 
 const hostname = process.env.HOSTNAME || '0.0.0.0';
 const port = parseInt(process.env.PORT || '3000', 10);
+const windowsPortable = process.env.MOONTV_WINDOWS_PORTABLE === '1';
+const listenOptions = windowsPortable ? { port, host: hostname } : { port };
 
 const app = next({ dev, hostname, port });
 const handle = app.getRequestHandler();
@@ -896,7 +899,12 @@ prepareApp().then(async () => {
       console.error(err);
       process.exit(1);
     })
-    .listen(port, () => {
+    .listen(listenOptions, () => {
+      const readyFile = process.env.MOONTV_WINDOWS_READY_FILE;
+      if (windowsPortable && readyFile) {
+        writeFileSync(readyFile, `http://${hostname}:${port}`, 'utf8');
+      }
+      if (windowsPortable) process.emit('moontv:windows-ready');
       console.log(`> Ready on http://${hostname}:${port}`);
       if (io) {
         console.log(`> Socket.IO ready on ws://${hostname}:${port}`);

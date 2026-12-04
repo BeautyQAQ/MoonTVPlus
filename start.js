@@ -6,7 +6,7 @@ const path = require('path');
 
 // 调用 generate-manifest.js 生成 manifest.json
 function generateManifest() {
-  console.log('Generating manifest.json for Docker deployment...');
+  console.log('Generating manifest.json...');
 
   try {
     const generateManifestScript = path.join(
@@ -26,35 +26,32 @@ generateManifest();
 // 直接在当前进程中启动 standalone Server（`server.js`）
 require('./server.js');
 
-// 每 1 秒轮询一次，直到请求成功
-const TARGET_URL = `http://${process.env.HOSTNAME || 'localhost'}:${process.env.PORT || 3000
-  }/login`;
+function scheduleCron() {
+  setTimeout(executeCronJob, 3000);
+  setInterval(executeCronJob, 60 * 60 * 1000);
+}
 
-const intervalId = setInterval(() => {
-  console.log(`Fetching ${TARGET_URL} ...`);
+if (process.env.MOONTV_WINDOWS_PORTABLE === '1') {
+  // Bind the schedule to our server, even if another application uses this port.
+  process.once('moontv:windows-ready', scheduleCron);
+} else {
+  const targetUrl = `http://${process.env.HOSTNAME || 'localhost'}:${process.env.PORT || 3000}/login`;
+  const intervalId = setInterval(() => {
+    console.log(`Fetching ${targetUrl} ...`);
 
-  const req = http.get(TARGET_URL, (res) => {
-    // 当返回 2xx 状态码时认为成功，然后停止轮询
-    if (res.statusCode && res.statusCode >= 200 && res.statusCode < 300) {
-      console.log('Server is up, stop polling.');
-      clearInterval(intervalId);
+    const req = http.get(targetUrl, (res) => {
+      res.resume();
+      if (res.statusCode >= 200 && res.statusCode < 300) {
+        console.log('Server is up, stop polling.');
+        clearInterval(intervalId);
+        scheduleCron();
+      }
+    });
 
-      setTimeout(() => {
-        // 服务器启动后，立即执行一次 cron 任务
-        executeCronJob();
-      }, 3000);
-
-      // 然后设置每小时执行一次 cron 任务
-      setInterval(() => {
-        executeCronJob();
-      }, 60 * 60 * 1000); // 每小时执行一次
-    }
-  });
-
-  req.setTimeout(2000, () => {
-    req.destroy();
-  });
-}, 1000);
+    req.on('error', () => {});
+    req.setTimeout(2000, () => req.destroy());
+  }, 1000);
+}
 
 // 执行 cron 任务的函数
 function executeCronJob() {

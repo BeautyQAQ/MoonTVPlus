@@ -1,0 +1,69 @@
+name: Build Windows portable ZIP
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [codex/windows-portable]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  windows-x64:
+    runs-on: windows-2022
+    timeout-minutes: 35
+
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v4
+
+      - name: Set up Node.js x64
+        uses: actions/setup-node@v6
+        with:
+          node-version-file: .node-version
+          architecture: x64
+          cache: pnpm
+
+      - name: Install locked build dependencies
+        run: pnpm install --frozen-lockfile --config.node-linker=hoisted
+
+      - name: Build MoonTVPlus with SQLite enabled
+        env:
+          NEXT_PUBLIC_STORAGE_TYPE: d1
+          DOCKER_ENV: 'true'
+          NEXT_TELEMETRY_DISABLED: '1'
+          NODE_OPTIONS: --max-old-space-size=6144
+          USERNAME: moontv-build
+          PASSWORD: build-only-moon-tv
+        run: |
+          $env:SQLITE_DB_PATH = Join-Path $env:RUNNER_TEMP 'moontv-build.db'
+          node scripts/init-sqlite.js
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          pnpm run build
+
+      - name: Create portable ZIP
+        id: package
+        run: |
+          $archive = ./scripts/windows/package.ps1 -OutputDirectory $env:RUNNER_TEMP
+          "archive=$archive" >> $env:GITHUB_OUTPUT
+
+      - name: Test the extracted Windows ZIP
+        env:
+          PACKAGE_ZIP: ${{ steps.package.outputs.archive }}
+        run: ./scripts/windows/smoke-test.ps1 -ArchivePath $env:PACKAGE_ZIP
+
+      - name: Upload Windows x64 ZIP
+        uses: actions/upload-artifact@v7
+        with:
+          path: ${{ steps.package.outputs.archive }}
+          archive: false
+          if-no-files-found: error
