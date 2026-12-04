@@ -42,6 +42,7 @@ function loadSettings() {
 }
 
 try {
+  const { config: nextConfig } = require('./.next/required-server-files.json');
   mkdirSync(downloadDirectory, { recursive: true });
   const settings = loadSettings();
 
@@ -50,6 +51,8 @@ try {
     NODE_ENV: 'production',
     HOSTNAME: '127.0.0.1',
     MOONTV_WINDOWS_PORTABLE: '1',
+    // Use the build's config even when extracted inside a Next.js project.
+    __NEXT_PRIVATE_STANDALONE_CONFIG: JSON.stringify(nextConfig),
     NEXT_PUBLIC_STORAGE_TYPE: 'd1',
     SQLITE_DB_PATH: path.join(dataDirectory, 'moontv.db'),
     OFFLINE_DOWNLOAD_DIR: downloadDirectory,

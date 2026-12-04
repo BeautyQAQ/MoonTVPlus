@@ -6,7 +6,9 @@ param(
 
 $ErrorActionPreference = 'Stop'
 $testRoot = (New-Item -ItemType Directory -Path (Join-Path ([System.IO.Path]::GetTempPath()) "moontv-test-$([guid]::NewGuid().ToString('N'))")).FullName
-$installPath = Join-Path $testRoot 'MoonTVPlus 便携版'
+# Simulate extracting the package under a Next.js source checkout.
+Set-Content -LiteralPath (Join-Path $testRoot 'next.config.js') -Value "throw new Error('The portable app loaded a parent next.config.js');" -Encoding utf8
+$installPath = Join-Path $testRoot 'out/MoonTVPlus 便携版'
 [System.IO.Compression.ZipFile]::ExtractToDirectory($ArchivePath, $installPath)
 $launcherPath = Join-Path $installPath 'MoonTVPlus.exe'
 $nodePath = Join-Path $installPath 'runtime/node.exe'
