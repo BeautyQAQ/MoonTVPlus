@@ -34,7 +34,7 @@ jobs:
           cache: pnpm
 
       - name: Install locked build dependencies
-        run: pnpm install --frozen-lockfile --config.node-linker=hoisted
+        run: pnpm install --frozen-lockfile
 
       - name: Build MoonTVPlus with SQLite enabled
         env:
